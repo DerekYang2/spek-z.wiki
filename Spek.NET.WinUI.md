@@ -1,12 +1,12 @@
-# Spek.NET.WinUI
+# Spek.NET.WinUI quickstart
 
-`SpekView` is a WinUI 3 control that draws a spectrogram with Win2D as the audio decodes. This page uses stable `0.2.0`.
+This guide uses stable **0.2.0** in an existing .NET 10 WinUI 3 application. For signatures and property defaults, see the [WinUI API reference](Spek.NET.WinUI-api).
 
-Add the package to a .NET 10 WinUI 3 application built for x64 or ARM64. See [Using the libraries](Using-the-libraries) for installation and FFmpeg requirements.
+## Host the spectrogram
 
-## Host the control
+Add `Spek.NET.WinUI` to a Windows x64 or ARM64 project. The package brings Spek.NET with it. Your application supplies FFmpeg.
 
-Add the namespace and control to your existing page or window:
+Add the control and a bound hover readout to your existing window:
 
 ```xml
 <Window
@@ -15,84 +15,96 @@ Add the namespace and control to your existing page or window:
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:spek="using:Spek.Net.WinUI">
     <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
         <spek:SpekView x:Name="Spectrogram" />
+        <TextBlock
+            Grid.Row="1"
+            Margin="12"
+            Text="{x:Bind Spectrogram.ReadoutText, Mode=OneWay}" />
     </Grid>
 </Window>
 ```
 
-Use your application's namespace instead of `MyApp`. In the window constructor, after `InitializeComponent`, configure FFmpeg before setting the file:
+Use your application's namespace instead of `MyApp`. Configure the control after `InitializeComponent`:
 
 ```csharp
 Spectrogram.FfmpegPath = @"C:\Tools\ffmpeg.exe";
 Spectrogram.Palette = Spek.Net.Palette.Sox;
+Spectrogram.ShowFullPath = false;
+Spectrogram.AnalysisCompleted += OnAnalysisCompleted;
 Spectrogram.FilePath = @"C:\Music\Dreams.flac";
 ```
 
-`FilePath`, `Stream`, `Channel`, `FftBits` and `WindowFunction` trigger analysis. Changing the control's width also triggers analysis. `Palette`, `LowerDb` and `UpperDb` recolor existing results.
+The control starts when it is loaded and has a drawable width. Setting `FilePath` does not return a task. Subscribe to events before setting it if the host needs to observe the analysis.
 
-The control is implemented in C#, without a compiled XAML resource dictionary for the host to merge.
+The `OneWay` binding updates the hover readout as its dependency property changes. Do not use `InspectionChanged` to track hover in stable `0.2.0`; that event reports selection, zoom and profile changes.
 
-## Read state and export
+## Observe the analysis
 
-`IsAnalyzing` reports loading. `AnalysisCompleted` fires when analysis finishes. `Description`, `StreamCount` and `ChannelCount` help the host display metadata and configure its selectors.
+```csharp
+private void OnAnalysisCompleted(object? sender, EventArgs e)
+{
+    string description = Spectrogram.Description;
+    int streams = Spectrogram.StreamCount;
+    int channels = Spectrogram.ChannelCount;
+    // Update your application's metadata display or selectors here.
+}
+```
 
-From your application's Save handler, after analysis has completed:
+`AnalysisCompleted` is not a success flag. It can fire after a handled decode failure, while some early failures return before the event. `Description` contains display diagnostics, but the control does not expose a typed `AudioError` result or an awaitable load operation in this version.
+
+If your workflow needs typed errors and explicit completion, probe or analyze with Spek.NET instead of converting this event into a universal success task.
+
+## Zoom after loading
+
+```csharp
+Spectrogram.ZoomToTimeRange(120, 150);
+Spectrogram.ZoomToFrequencyRange(400, 2000);
+```
+
+Call these only after valid file metadata is available. Time bounds are absolute seconds; frequency bounds are Hz. These example bounds must fit the loaded file. Reset with `ResetZoom`.
+
+The control already supports pointer-centered Ctrl+wheel zoom, + and - around the center, R to reset and the original Spek setting shortcuts when it has focus.
+
+## Add a spectrum profile
+
+Add a `SpectrumProfileView` to a separate row or pane in your host and name it `ProfileView`. Then wire its state:
+
+```csharp
+Spectrogram.InspectionChanged += OnInspectionChanged;
+Spectrogram.ShowSpectrum = true;
+
+private void OnInspectionChanged(object? sender, EventArgs e)
+{
+    ProfileView.Profile = Spectrogram.SpectrumProfile;
+    ProfileView.FrequencyRange = Spectrogram.VisibleFrequencyRange;
+    ProfileView.MeasuredDrop = Spectrogram.ShowCutoffMarker
+        ? Spectrogram.MeasuredDrop
+        : null;
+}
+```
+
+The subscription and `ShowSpectrum` assignment go in your initialization code; the method goes in the host class. A profile can be null while it recalculates. `InspectionChanged` fires when the new profile arrives.
+
+With no selection, the profile covers the whole file. `SelectTimeRange` selects a passage in seconds and `ClearSelection` clears it. Zooming changes the display, not the passage used for the profile.
+
+## Export the current view
+
+From your Save handler on the UI thread:
 
 ```csharp
 await Spectrogram.SaveAsync(@"C:\Pictures\Dreams.png");
 ```
 
-`SaveAsync` exports the current view with completed zoom detail. It does not wait for pending refinement or start another decode.
+The output uses the view's physical pixel size. It contains the visible zoom, finished refinement and enabled guides, without the cursor or selection highlight. It does not wait for pending refinement or a new analysis.
 
-## Inspection and zoom
+For fixed output dimensions or a windowless export, use `SpekExporter.ExportAsync`. That still requires Windows and Win2D; it is not a cross-platform PNG encoder in Spek.NET.
 
-The control handles Ctrl+wheel for pointer-centered zoom, + and - for center zoom, and R to reset. Spek's palette, channel, stream and FFT keyboard shortcuts work when it has focus.
+## Host lifetime
 
-You can also set the view programmatically after a file has loaded:
+Create and update the controls on the UI thread. The view owns its child canvas, timers, decoder runs and refinement work. Unloading cancels its analysis and refinement.
 
-```csharp
-Spectrogram.ZoomToTimeRange(120, 150);
-Spectrogram.ZoomToFrequencyRange(400, 2000);
-Spectrogram.ResetZoom();
-```
-
-`MinimumTime`, `MaximumTime`, `MinimumFrequency` and `MaximumFrequency` expose the bounds. A maximum of zero selects the end of the file or the Nyquist frequency. Readout values are available through `ReadoutText`; handle `InspectionChanged` to update your host's text.
-
-## Spectrum profile and guides
-
-Set `ShowSpectrum` to calculate `SpectrumProfile`. A separate `SpectrumProfileView` displays it. Update the companion view when `InspectionChanged` fires:
-
-```csharp
-ProfileView.Profile = Spectrogram.SpectrumProfile;
-ProfileView.FrequencyRange = Spectrogram.VisibleFrequencyRange;
-```
-
-`ProfileView` is a `Spek.Net.WinUI.SpectrumProfileView` instance added by your host. Give it space alongside the spectrogram. `SelectTimeRange` selects a passage using seconds; `ClearSelection` returns to the whole track.
-
-`ShowCutoffMarker` enables the optional `MeasuredDrop`. Set `ReferenceLines` to `Spek.Net.ReferenceLines.Mp3Lame` for LAME stereo CBR guides. These options are off by default and are not authenticity tests.
-
-## Export without a window
-
-`SpekExporter` still needs the Windows graphics runtime and Win2D even though it does not open a window. It is not part of the UI-free Spek.NET package.
-
-```csharp
-using Spek.Net;
-using Spek.Net.WinUI;
-
-var ffmpeg = new Ffmpeg(@"C:\Tools\ffmpeg.exe");
-var options = new ExportOptions(new AnalysisSettings(), Palette: Palette.Sox);
-var info = await SpekExporter.ExportAsync(
-    ffmpeg,
-    @"C:\Music\Dreams.flac",
-    @"C:\Pictures\Dreams.png",
-    1200,
-    800,
-    options);
-
-if (info.Error != AudioError.None)
-    throw new InvalidOperationException(SpekDescription.ErrorText(info.Error));
-```
-
-## Source-build differences
-
-The current repository adds `SpectrogramOverview`, per-axis zoom factors, split readout properties and configurable profile captions. None of those APIs are in stable `0.2.0` or published preview `0.3.0-preview.1`, so they are not used in this page's examples.
+If your host attaches event handlers to a control that outlives a page, detach those handlers when the page is removed. The control does not save application settings for you.

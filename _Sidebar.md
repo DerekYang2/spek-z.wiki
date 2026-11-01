@@ -12,7 +12,10 @@
 
 - [Using the libraries](Using-the-libraries)
 - [Spek.NET](Spek.NET)
+- [Spek.NET API reference](Spek.NET-api)
 - [Spek.NET.WinUI](Spek.NET.WinUI)
+- [Spek.NET.WinUI API reference](Spek.NET.WinUI-api)
+- [Published preview analysis](Preview-analysis)
 
 ### Development
 

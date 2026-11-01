@@ -12,9 +12,12 @@ The standalone app currently builds from source. No app installer or Microsoft S
 
 ## Libraries
 
-- [Using the libraries](Using-the-libraries) explains which package to choose and its dependencies.
-- [Spek.NET](Spek.NET) has a first analysis example and explains how to read the results.
-- [Spek.NET.WinUI](Spek.NET.WinUI) has a control-hosting example, inspection APIs and PNG export.
+- [Using the libraries](Using-the-libraries) explains which package to choose, its dependencies and what the host supplies.
+- [Spek.NET quickstart](Spek.NET) covers analysis, reading results, passage analysis and cancellation.
+- [Spek.NET API reference](Spek.NET-api) lists signatures, units, pixel layout, buffer ownership and errors.
+- [Spek.NET.WinUI quickstart](Spek.NET.WinUI) covers hosting, bindings, spectrum profiles and export.
+- [Spek.NET.WinUI API reference](Spek.NET.WinUI-api) lists property defaults, methods, events and lifetime behavior.
+- [Published preview analysis](Preview-analysis) explains the analysis-quality option in `0.3.0-preview.1`.
 
 The examples use stable version `0.2.0`. Version `0.3.0-preview.1` is also available on NuGet; its detailed analysis engine is described separately. APIs added after that preview are not part of the package examples.
 
