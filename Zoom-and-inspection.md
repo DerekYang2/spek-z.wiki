@@ -14,7 +14,7 @@ The image scales immediately. Background analysis then adds time detail to the v
 
 ## Source-build demonstration
 
-![Sox palette, spectrum profile, then two stages of zoom into Dreams](images/spek-z-demo.webp)
+![Sox palette, spectrum profile, then two stages of zoom into Dreams](https://raw.githubusercontent.com/wiki/DerekYang2/spek-z/images/spek-z-demo.webp)
 
 This animation shows the current source build. It opens and closes Spectrum profile, zooms to about 305%, pauses for analysis, then continues to about 1455% around 2:19 and the low-frequency harmonics.
 
@@ -26,7 +26,7 @@ In the current source build, the minimap appears when zoomed in. Its rectangle m
 
 Enable **Spectrum profile** to see the average spectral level of the whole track. Drag horizontally across the plot to average only that passage. Shift+left or right also selects a passage, and Escape clears it.
 
-![A selected passage and its average spectrum in the source-built app](images/profile.png)
+![A selected passage and its average spectrum in the source-built app](https://raw.githubusercontent.com/wiki/DerekYang2/spek-z/images/profile.png)
 
 This screenshot shows the current source build. It uses Fleetwood Mac's Dreams and the Spectrum palette.
 

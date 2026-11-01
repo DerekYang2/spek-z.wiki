@@ -2,7 +2,7 @@
 
 Spek-Z currently runs as a source-built Windows application. Follow [Building and releasing](Building-and-releasing) to build it for x64 or ARM64.
 
-![Spek-Z displaying Fleetwood Mac's Dreams](images/main-window.png)
+![Spek-Z displaying Fleetwood Mac's Dreams](https://raw.githubusercontent.com/wiki/DerekYang2/spek-z/images/main-window.png)
 
 This screenshot shows the current source build, not a released app installer.
 
